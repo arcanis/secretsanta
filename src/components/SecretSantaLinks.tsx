@@ -1,4 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { CloudArrowUp } from "@phosphor-icons/react";
+import { createEvent, isOnlineModeAvailable } from "../utils/api";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { CopyButton } from "./CopyButton";
@@ -16,6 +19,15 @@ interface SecretSantaLinksProps {
 
 export function SecretSantaLinks({ assignments, instructions, participants, groups, onGeneratePairs }: SecretSantaLinksProps) {
   const { t } = useTranslation();
+
+  const navigate = useNavigate();
+  const [onlineAvailable, setOnlineAvailable] = useState(false);
+  const [creatingOnline, setCreatingOnline] = useState(false);
+  const [onlineError, setOnlineError] = useState(false);
+
+  useEffect(() => {
+    isOnlineModeAvailable().then(setOnlineAvailable);
+  }, []);
 
   const currentHash = generateGenerationHash(participants, groups);
   const hasChanged = currentHash !== assignments.hash;
@@ -46,7 +58,39 @@ export function SecretSantaLinks({ assignments, instructions, participants, grou
     window.URL.revokeObjectURL(url);
   };
 
+  const handleCreateOnline = async () => {
+    setCreatingOnline(true);
+    setOnlineError(false);
+
+    try {
+      const { adminToken } = await createEvent({
+        instructions: instructions?.trim() || undefined,
+        participants: Object.values(participants).map(({ id, name, hint, wishlist }) => ({ id, name, hint, wishlist })),
+        pairings: assignments.pairings.map(({ giver, receiver }) => ({ giverId: giver.id, receiverId: receiver.id })),
+      });
+
+      navigate(`/admin/${adminToken}`);
+    } catch {
+      setOnlineError(true);
+      setCreatingOnline(false);
+    }
+  };
+
   return <>
+    {onlineAvailable && !hasChanged && (
+      <div className="mb-2 p-4 bg-green-50 border border-green-300 rounded-lg space-y-2">
+        <p className="text-sm text-green-900">{t('online.createHelp')}</p>
+        <button
+          onClick={handleCreateOnline}
+          disabled={creatingOnline}
+          className="w-full p-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-60 flex items-center justify-center gap-2"
+        >
+          <CloudArrowUp size={20} weight="bold" />
+          {t(creatingOnline ? 'online.creating' : 'online.create')}
+        </button>
+        {onlineError && <p className="text-sm text-red-700">{t('online.createError')}</p>}
+      </div>
+    )}
     {hasChanged && (
       <div className="mb-2 p-3 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded">
         <p className="text-sm">

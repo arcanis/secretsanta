@@ -7,7 +7,7 @@ const COMPRESSED_MARKER = 0x01;
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  writer.write(bytes);
+  writer.write(bytes as BufferSource);
   writer.close();
   return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 }

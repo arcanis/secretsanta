@@ -36,7 +36,7 @@ export async function encryptBytes(encodedText: Uint8Array): Promise<string> {
       iv
     },
     key,
-    encodedText
+    encodedText as BufferSource
   );
 
   // Combine IV and encrypted data

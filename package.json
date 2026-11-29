@@ -2,6 +2,17 @@
   "name": "secretsanta",
   "private": true,
   "packageManager": "yarn@4.5.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "build": "vite build",
+    "build:server": "VITE_BASE_URL= vite build",
+    "server": "node server/index.ts"
+  },
   "dependencies": {
     "@fontsource/cherry-swash": "^5.1.0",
     "@fontsource/dancing-script": "^5.1.0",
@@ -22,6 +33,7 @@
   },
   "devDependencies": {
     "@types/crypto-js": "^3",
+    "@types/node": "^22",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/react-world-flags": "^1",

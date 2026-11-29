@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { X, Plus, Link, LinkBreak } from "@phosphor-icons/react";
+import { X, Link, LinkBreak } from "@phosphor-icons/react";
+import { WishlistEditor, cleanWishlist } from "./WishlistEditor";
 import { Group, Participant, Rule, WishItem } from '../types';
 import { useTranslation } from 'react-i18next';
 import { produce } from "immer";
@@ -58,26 +59,8 @@ export function RulesModal({
     setLocalRules(localRules.filter((_, i) => i !== index));
   };
 
-  const addWish = () => {
-    setLocalWishlist([...localWishlist, { text: '' }]);
-  };
-
-  const updateWish = (index: number, patch: Partial<WishItem>) => {
-    setLocalWishlist(localWishlist.map((item, i) => i === index ? { ...item, ...patch } : item));
-  };
-
-  const removeWish = (index: number) => {
-    setLocalWishlist(localWishlist.filter((_, i) => i !== index));
-  };
-
   const handleSave = () => {
-    const wishlist = localWishlist
-      .map(({ text, url, price }): WishItem => ({
-        text: text.trim(),
-        url: url?.trim() || undefined,
-        price: price?.trim() || undefined,
-      }))
-      .filter(item => item.text);
+    const wishlist = cleanWishlist(localWishlist);
 
     onChangeParticipants(produce(participants, draft => {
       draft[participantId].rules = localRules;
@@ -119,47 +102,7 @@ export function RulesModal({
             {t('rules.wishlistLabel')}
           </label>
           <p className="mb-2 text-xs text-gray-500">{t('rules.wishlistHelp')}</p>
-          <div className="space-y-2">
-            {localWishlist.map((item, index) => (
-              <div key={index} className="flex flex-wrap gap-2 items-center">
-                <input
-                  type="text"
-                  value={item.text}
-                  onChange={(e) => updateWish(index, { text: e.target.value })}
-                  placeholder={t('rules.wishTextPlaceholder')}
-                  className="flex-[2_2_12rem] min-w-0 p-2 border rounded"
-                />
-                <input
-                  type="text"
-                  value={item.url ?? ''}
-                  onChange={(e) => updateWish(index, { url: e.target.value })}
-                  placeholder={t('rules.wishUrlPlaceholder')}
-                  className="flex-[2_2_8rem] min-w-0 p-2 border rounded"
-                />
-                <input
-                  type="text"
-                  value={item.price ?? ''}
-                  onChange={(e) => updateWish(index, { price: e.target.value })}
-                  placeholder={t('rules.wishPricePlaceholder')}
-                  className="flex-[1_1_5rem] min-w-0 p-2 border rounded"
-                />
-                <button
-                  onClick={() => removeWish(index)}
-                  className="p-2 text-red-500 hover:text-red-700"
-                  aria-label={t('rules.removeWish')}
-                >
-                  <X size={20} weight="bold" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <button
-            onClick={addWish}
-            className="mt-2 w-full p-2 bg-blue-500 hover:bg-blue-600 text-white rounded flex items-center justify-center gap-2"
-          >
-            <Plus size={20} />
-            {t('rules.addWish')}
-          </button>
+          <WishlistEditor items={localWishlist} onChange={setLocalWishlist} />
         </div>
 
         {Object.keys(groups).length > 0 && (
