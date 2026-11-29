@@ -1,0 +1,13 @@
+# Image for small servers: the frontend is built beforehand (see .kamal/hooks/pre-build),
+# so the server only copies files. Building it there (yarn + vite) exhausts a 1 GB machine.
+
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=8080 \
+    DATABASE_FILE=/data/secretsanta.db \
+    STATIC_DIR=/app/dist
+COPY dist ./dist
+COPY server/package.json server/app.ts server/index.ts ./server/
+EXPOSE 8080
+CMD ["node", "--disable-warning=ExperimentalWarning", "--max-old-space-size=96", "server/index.ts"]

@@ -1,0 +1,5 @@
+*
+!dist
+!server/package.json
+!server/app.ts
+!server/index.ts

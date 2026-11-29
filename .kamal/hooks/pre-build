@@ -1,0 +1,16 @@
+#!/bin/sh
+# Build the frontend locally: the server is too small to do it (see Dockerfile.prebuilt)
+set -e
+
+# Prefer a modern Node when the default one is too old for Vite
+for candidate in "$HOME/.local/share/mise/installs/node/22/bin" "$HOME/.local/share/mise/installs/node/lts/bin"; do
+  if [ -x "$candidate/node" ]; then
+    PATH="$candidate:$PATH"
+    break
+  fi
+done
+
+echo "Building frontend with node $(node -v)..."
+rm -rf dist
+VITE_BASE_URL= node_modules/.bin/vite build --logLevel warn
+test -f dist/index.html

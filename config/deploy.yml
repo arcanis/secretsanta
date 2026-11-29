@@ -13,7 +13,7 @@ ssh:
   port: 2222
 
 proxy:
-  host: amigosecreto.collecthor.duckdns.org
+  host: amigo.collecthor.com.br
   ssl: true
   app_port: 8080
   healthcheck:
@@ -31,9 +31,11 @@ volumes:
 
 builder:
   arch: amd64
-  # Build on the server itself, like collecthor (native amd64, no QEMU)
+  # The frontend is built locally by .kamal/hooks/pre-build; the image only copies
+  # files, so building it on the server is cheap (a full build there brought it down)
   remote: ssh://root@172.105.158.171:2222
-  # Build from the working tree instead of the last commit
+  dockerfile: Dockerfile.prebuilt
+  # Build from the working tree: dist/ is not committed
   context: .
 
 aliases:
