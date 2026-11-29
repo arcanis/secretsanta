@@ -1,12 +1,13 @@
 import "@fontsource/dancing-script/700.css";
 import { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { decryptText } from '../utils/crypto';
+import { decodeReceiver } from '../utils/receiverPayload';
 import { PostCard } from '../components/PostCard';
 import { Trans, useTranslation } from 'react-i18next';
 import { MenuItem, SideMenu } from '../components/SideMenu';
 import { PageTransition } from '../components/PageTransition';
 import { ArrowLeft, Info } from '@phosphor-icons/react';
+import { WishlistView } from '../components/WishlistView';
 import { motion } from 'framer-motion';
 import CryptoJS from 'crypto-js';
 import { Layout } from "../components/Layout";
@@ -25,16 +26,7 @@ async function loadPairing(searchParams: URLSearchParams): Promise<[string, Rece
   if (searchParams.has(`to`)) {
     const from = searchParams.get('from')!;
     const to = searchParams.get('to')!;
-    const decrypted = await decryptText(to);
-
-    try {
-      // Try to parse as JSON first (new format with hint)
-      const data = JSON.parse(decrypted) as ReceiverData;
-      return [from, data];
-    } catch {
-      // If parsing fails, it's the old format (just the name)
-      return [from, {name: decrypted, hint: undefined} as ReceiverData];
-    }
+    return [from, await decodeReceiver(to)];
   }
 
   throw new Error(`Missing key or to parameter in search params`);
@@ -113,6 +105,9 @@ export function Pairing() {
                     {instructions && <p>{instructions}</p>}
                   </div>
                 </div>
+              )}
+              {!!assignment[1].wishlist?.length && (
+                <WishlistView name={assignment[1].name} items={assignment[1].wishlist}/>
               )}
             </PostCard>
           </motion.div>

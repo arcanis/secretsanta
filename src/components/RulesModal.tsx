@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { X, Plus, Link, LinkBreak } from "@phosphor-icons/react";
-import { Participant, Rule } from '../types';
+import { X, Link, LinkBreak } from "@phosphor-icons/react";
+import { WishlistEditor, cleanWishlist } from "./WishlistEditor";
+import { Group, Participant, Rule, WishItem } from '../types';
 import { useTranslation } from 'react-i18next';
 import { produce } from "immer";
 
@@ -9,6 +10,7 @@ interface RulesModalProps {
   onClose: () => void;
   participantId: string;
   participants: Record<string, Participant>;
+  groups: Record<string, Group>;
   onChangeParticipants: (newParticipants: Record<string, Participant>) => void;
 }
 
@@ -17,12 +19,15 @@ export function RulesModal({
   onClose,
   participantId,
   participants,
+  groups,
   onChangeParticipants,
 }: RulesModalProps) {
   const { t } = useTranslation();
   const participant = participants[participantId];
   const [localRules, setLocalRules] = useState<Rule[]>(participant.rules);
   const [localHint, setLocalHint] = useState<string>(participant.hint || '');
+  const [localWishlist, setLocalWishlist] = useState<WishItem[]>(participant.wishlist ?? []);
+  const [localGroupId, setLocalGroupId] = useState<string>(participant.groupId ?? '');
 
   // Add escape key handler
   useEffect(() => {
@@ -55,9 +60,13 @@ export function RulesModal({
   };
 
   const handleSave = () => {
+    const wishlist = cleanWishlist(localWishlist);
+
     onChangeParticipants(produce(participants, draft => {
       draft[participantId].rules = localRules;
       draft[participantId].hint = localHint || undefined;
+      draft[participantId].wishlist = wishlist.length > 0 ? wishlist : undefined;
+      draft[participantId].groupId = groups[localGroupId] ? localGroupId : undefined;
     }));
     onClose();
   };
@@ -70,7 +79,7 @@ export function RulesModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 max-w-xl w-full">
+      <div className="bg-white rounded-lg p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto">
         <h2 className="text-xl font-bold mb-4">
           {t('rules.title', { name: participant.name })}
         </h2>
@@ -88,6 +97,32 @@ export function RulesModal({
           />
         </div>
         
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            {t('rules.wishlistLabel')}
+          </label>
+          <p className="mb-2 text-xs text-gray-500">{t('rules.wishlistHelp')}</p>
+          <WishlistEditor items={localWishlist} onChange={setLocalWishlist} />
+        </div>
+
+        {Object.keys(groups).length > 0 && (
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {t('rules.groupLabel')}
+            </label>
+            <select
+              value={groups[localGroupId] ? localGroupId : ''}
+              onChange={(e) => setLocalGroupId(e.target.value)}
+              className="w-full p-2 border rounded"
+            >
+              <option value="">{t('rules.noGroup')}</option>
+              {Object.values(groups).map(group => (
+                <option key={group.id} value={group.id}>{group.name || t('settings.unnamedGroup')}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="space-y-4 mb-6">
           {localRules.map((rule, index) => (
             <div key={index} className="flex gap-2 items-center">

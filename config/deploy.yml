@@ -1,0 +1,44 @@
+# Online mode deploy, sharing the collecthor server (its kamal-proxy routes by host).
+# Usage: export GITHUB_TOKEN=... && kamal setup   (first time), then kamal deploy
+service: secretsanta
+
+image: luizhpcamargo/secret-santa
+
+servers:
+  web:
+    - 172.105.158.171
+
+ssh:
+  user: root
+  port: 2222
+
+proxy:
+  host: amigo.collecthor.com.br
+  ssl: true
+  app_port: 8080
+  healthcheck:
+    path: /api/health
+
+registry:
+  server: ghcr.io
+  username: luizhpcamargo
+  password:
+    - GITHUB_TOKEN
+
+# The SQLite database lives here and survives deploys
+volumes:
+  - "secretsanta_data:/data"
+
+builder:
+  arch: amd64
+  # The frontend is built locally by .kamal/hooks/pre-build; the image only copies
+  # files, so building it on the server is cheap (a full build there brought it down)
+  remote: ssh://root@172.105.158.171:2222
+  dockerfile: Dockerfile.prebuilt
+  # Build from the working tree: dist/ is not committed
+  context: .
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "bash"
+  db: app exec --interactive --reuse "node -e \"const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync('/data/secretsanta.db');console.table(db.prepare('select name, length(wishlist) as wishlist_bytes, updated_at from participants').all())\""
